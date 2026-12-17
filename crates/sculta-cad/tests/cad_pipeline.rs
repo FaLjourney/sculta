@@ -518,7 +518,8 @@ fn mcp_root_limits_reads_writes_and_load() {
     let (is_err, text) = call("cad_cnc_check", json!({ "input": p(&root, "tet.obj") }));
     assert!(!is_err, "{text}");
 
-    // Without a root the server keeps its unrestricted behaviour.
+    // The library handler keeps empty roots unrestricted for embedders; the
+    // `sculta-cad --mcp` binary substitutes the launch folder instead.
     let req = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
         "params": { "name": "cad_params", "arguments": { "input": script, "out": p(&outside, "h.glb") } } });
     let resp = mcp::handle_request(&req).unwrap();

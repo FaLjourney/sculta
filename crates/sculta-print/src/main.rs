@@ -795,6 +795,7 @@ fn run() -> Result<ExitCode, CliErr> {
                 &args[1..],
                 std::env::var(sculta_core::fs_roots::ROOT_ENV).ok(),
             )
+            .and_then(sculta_core::fs_roots::roots_or_launch_folder)
             .map_err(CliErr::usage)?;
             mcp::run_mcp_stdio_with_roots(&roots)?;
             Ok(ExitCode::Ok)

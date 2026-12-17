@@ -15,7 +15,7 @@ Add the following entry to your MCP client configuration (`.mcp.json` for Claude
   "mcpServers": {
     "sculta": {
       "command": "npx",
-      "args": ["-y", "-p", "sculta-3d", "sculta-mcp"]
+      "args": ["-y", "-p", "sculta-3d", "sculta-mcp", "--root", "/absolute/path/to/project"]
     }
   }
 }

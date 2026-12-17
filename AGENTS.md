@@ -1,12 +1,12 @@
 # Using Sculta with AI Agents
 
-Sculta is a ~1.7 MB native (~0.8 MB WASM) pure-Rust headless 3D polyhedral modeling engine built so any LLM or coding agent can create, inspect, and export watertight 3D models in milliseconds with minimal token overhead.
+Sculta is a ~4.1 MB native (~1.9 MB WASM) pure-Rust headless 3D polyhedral modeling engine built so any LLM or coding agent can create, inspect, and export watertight 3D models in milliseconds with minimal token overhead.
 
 ---
 
 ## 1. Connect via MCP (`sculta-mcp`) — Recommended
 
-`sculta-mcp` is a stateful stdio JSON-RPC 2.0 server with **4 tools** totaling **~1,000 `o200k` tokens** (including the compact `Sculta-Pipe` syntax spec and advertised topic ops), with full Native ↔ WASM parity, automatic zero-token-when-clean lint on `eval`, and optional `--log <path>` / `SCULTA_MCP_LOG` JSONL session journaling.
+`sculta-mcp` is a stateful stdio JSON-RPC 2.0 server with **4 tools** totaling **1,127 `o200k` tokens** (including the compact `Sculta-Pipe` syntax spec and advertised topic ops), with full Native ↔ WASM parity, automatic zero-token-when-clean lint on `eval`, and optional `--log <path>` / `SCULTA_MCP_LOG` JSONL session journaling.
 
 Build the binary once:
 ```bash
@@ -19,7 +19,7 @@ Add to your MCP client config (Claude Code, Cursor, Codex, Antigravity, etc.) �
   "mcpServers": {
     "sculta": {
       "command": "npx",
-      "args": ["-y", "-p", "sculta-3d", "sculta-mcp"]
+      "args": ["-y", "-p", "sculta-3d", "sculta-mcp", "--root", "/absolute/path/to/project"]
     }
   }
 }

@@ -748,7 +748,7 @@ section(flange, 0.0)
     { jsonrpc: "2.0", id: 14, method: "tools/call", params: { name: "export", arguments: { paths: [completedExport, failedExport, skippedExport] } } },
   ];
   const mcpResponses = await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--log", mcpLog], {
+    const child = spawn(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp, "--log", mcpLog], {
       stdio: ["pipe", "pipe", "pipe"],
     });
     let out = "";
@@ -861,7 +861,7 @@ section(flange, 0.0)
       child.stdin.end();
     });
 
-  const wasmParity = await runMcpServer(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")]);
+  const wasmParity = await runMcpServer(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp]);
   const w1 = wasmParity[1].result.content[0].text;
   assert.ok(!w1.includes("lint["), `expected 0 auto-lint warnings on clean DAG+text3d scene, got:\n${w1}`);
   assert.ok(w1.includes("note: scene includes") && w1.includes("consumed helper"), `expected --scene helper note, got:\n${w1}`);
@@ -872,7 +872,7 @@ section(flange, 0.0)
 
   const nativeMcp = join(ROOT, "target", "release", "sculta-mcp");
   if (existsSync(nativeMcp)) {
-    const nativeParity = await runMcpServer(nativeMcp, []);
+    const nativeParity = await runMcpServer(nativeMcp, ["--root", tmp]);
     const n1 = nativeParity[1].result.content[0].text;
     const n2 = nativeParity[2].result.content[0].text;
     assert.ok(!n1.includes("lint["), `native mismatch:\n${n1}`);
@@ -882,7 +882,7 @@ section(flange, 0.0)
   }
   const invalidPreview = join(tmp, "invalid-preview.png");
   const invalidPreviewGlb = join(tmp, "invalid-preview.glb");
-  const renderOptionsRun = spawnSync(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")], {
+  const renderOptionsRun = spawnSync(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp], {
     encoding: "utf-8",
     input: [
       ["eval", { code: "base = box(1,1,1)" }],
@@ -929,12 +929,12 @@ section(flange, 0.0)
     "ERR: 'tag' must be a string, got 7",
     `ERR: 'strict' must be a boolean, got "false"`,
   ];
-  const wasmTypes = runTypes(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")]);
+  const wasmTypes = runTypes(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp]);
   assert.deepEqual(wasmTypes.slice(1, 6).map((r) => [r.isError, r.content[0].text]), typesExpected.map((t) => [true, t]));
   assert.equal(wasmTypes[6].isError, false, wasmTypes[6].content[0].text);
   assert.ok(wasmTypes[6].content[0].text.includes("512x512"), wasmTypes[6].content[0].text);
   if (existsSync(nativeMcp)) {
-    const nativeTypes = runTypes(nativeMcp, []);
+    const nativeTypes = runTypes(nativeMcp, ["--root", tmp]);
     assert.deepEqual(nativeTypes.map((r) => r.content[0].text.split("\n")[0].replace(/\[[\d.]+ms\]/, "")).slice(1),
       wasmTypes.map((r) => r.content[0].text.split("\n")[0].replace(/\[[\d.]+ms\]/, "")).slice(1));
   }
@@ -959,8 +959,8 @@ section(flange, 0.0)
     assert.match(journalWarnings[0], /could not write the MCP journal/);
     assert.ok(journalWarnings[0].includes(badJournalPath));
   };
-  checkJournalFailure(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")]);
-  if (existsSync(nativeMcp)) checkJournalFailure(nativeMcp, []);
+  checkJournalFailure(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp]);
+  if (existsSync(nativeMcp)) checkJournalFailure(nativeMcp, ["--root", tmp]);
 
   // Issue #144, #168, #171: tagless rollback, stale render preserved on PNG write error, clamped preview size text
   const mcpRegDir = join(tmp, "mcp-regressions");
@@ -989,7 +989,7 @@ section(flange, 0.0)
     { jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "tx", arguments: { action: "rollback" } } },
   ];
   const regResps = await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")], {
+    const child = spawn(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp], {
       stdio: ["pipe", "pipe", "pipe"],
     });
     let out = "";
@@ -1056,7 +1056,7 @@ section(flange, 0.0)
       child.stdin.write(argRequests.map((r) => JSON.stringify(r)).join("\n") + "\n");
       child.stdin.end();
     });
-  const argResps = await runArgMcp(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")]);
+  const argResps = await runArgMcp(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp]);
   const argTexts = argResps.slice(2, 6).map((r) => [r.result.isError, r.result.content[0].text]);
   assert.deepEqual(argTexts, [
     [true, "ERR: export: unknown argument 'camera' (valid: part, path, paths, scene, size, view)"],
@@ -1067,7 +1067,7 @@ section(flange, 0.0)
   assert.ok(!existsSync(argCam), "a refused export must not write");
   assert.ok(argResps[6].result.content[0].text.includes("parts=1"), argResps[6].result.content[0].text);
   if (existsSync(nativeMcp)) {
-    const nativeArgResps = await runArgMcp(nativeMcp, []);
+    const nativeArgResps = await runArgMcp(nativeMcp, ["--root", tmp]);
     assert.deepEqual(
       nativeArgResps.slice(2, 6).map((r) => [r.result.isError, r.result.content[0].text]),
       argTexts
@@ -1075,7 +1075,7 @@ section(flange, 0.0)
   }
 
   const conflictPath = join(tmp, "conflicting-target.glb");
-  const selectionRun = spawnSync(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs")], {
+  const selectionRun = spawnSync(process.execPath, [join(ROOT, "bin", "sculta-mcp.mjs"), "--root", tmp], {
     encoding: "utf-8",
     input: [
       ["eval", { code: "base = box(1,1,1)" }],

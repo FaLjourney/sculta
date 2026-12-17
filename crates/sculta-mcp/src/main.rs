@@ -1,4 +1,4 @@
-//! sculta-mcp: Compact stdio JSON-RPC 2.0 MCP server (~1,000 o200k tokens across 4 tools).
+//! sculta-mcp: Compact stdio JSON-RPC 2.0 MCP server (1,127 o200k tokens across 4 tools; CI ceiling 1,200).
 //!
 //! Tools:
 //!   1. `eval`    — Execute transactional Sculta-Pipe code; returns compact state & spatial diff
@@ -16,8 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Instant;
 
-/// Opt-in file-access roots (`--root DIR`, repeatable, or `SCULTA_MCP_ROOT=DIR[:DIR]`).
-/// Empty = unrestricted (previous behaviour).
+/// File-access roots (`--root DIR`, repeatable, or `SCULTA_MCP_ROOT=DIR[:DIR]`).
+/// When the operator names none, the launch folder is the only root.
 static ROOTS: OnceLock<Vec<PathBuf>> = OnceLock::new();
 
 use sculta_core::fs_roots::parse_roots_from;
@@ -760,7 +760,9 @@ fn start_inside_roots(roots: &[PathBuf], log_path: &mut Option<PathBuf>) -> Resu
 fn main() {
     let mut log_path = parse_log_path_from(std::env::args().skip(1), std::env::var("SCULTA_MCP_LOG").ok());
     // A blank, bare or missing --root stops the server: dropping it would start with no limit.
-    let roots = match parse_roots_from(std::env::args().skip(1), std::env::var("SCULTA_MCP_ROOT").ok()) {
+    let roots = match parse_roots_from(std::env::args().skip(1), std::env::var("SCULTA_MCP_ROOT").ok())
+        .and_then(sculta_core::fs_roots::roots_or_launch_folder)
+    {
         Ok(roots) => roots,
         Err(e) => {
             eprintln!("ERR: {e}");

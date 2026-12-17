@@ -101,8 +101,12 @@ function parseRoots(argv, envRoot) {
   }
   if (typeof envRoot === "string") roots.push(...envRoot.split(delimiter));
   const given = roots.map((r) => r.trim()).filter(Boolean);
-  // A root that cannot be resolved allows nothing, as in the native server.
-  return { limited: given.length > 0, dirs: given.map((r) => realPath(r)).filter((r) => r !== null) };
+  // No root named: confine the agent to the launch folder, as in the native server.
+  // A root that cannot be resolved allows nothing.
+  const dirs = (given.length > 0 ? given : [process.cwd()])
+    .map((r) => realPath(r))
+    .filter((r) => r !== null);
+  return { limited: true, dirs };
 }
 
 /** Most symlinks followed while resolving one path, as Linux's own limit. */
@@ -165,8 +169,8 @@ function realPath(p, hops = 0) {
   }
 }
 
-// Opt-in file-access roots (`--root DIR`, repeatable, or `SCULTA_MCP_ROOT=DIR[:DIR]`).
-// Empty = unrestricted (previous behaviour).
+// File-access roots (`--root DIR`, repeatable, or `SCULTA_MCP_ROOT=DIR[:DIR]`).
+// When the operator names none, the launch folder is the only root.
 const ROOTS = parseRoots(process.argv.slice(2), process.env.SCULTA_MCP_ROOT);
 
 function insideRoots(real) {

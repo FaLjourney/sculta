@@ -1651,7 +1651,8 @@ fn test_mcp_root_limits_reads_writes_and_load() {
         assert!(!outside.join("i.stl").exists() && !outside.join("missing.stl").exists());
     }
 
-    // Without a root the server keeps its unrestricted behaviour.
+    // Without a root the server is confined to its launch folder, so the
+    // temp folder used here is outside the allowed root.
     let res = run_mcp_calls(
         &[],
         &[(
@@ -1659,8 +1660,8 @@ fn test_mcp_root_limits_reads_writes_and_load() {
             json!({ "input": script, "out": p(&outside, "j.stl") }),
         )],
     );
-    assert!(!res[0].0, "{}", res[0].1);
-    assert!(outside.join("j.stl").is_file());
+    assert!(res[0].0 && res[0].1.contains("outside the allowed --root"), "{}", res[0].1);
+    assert!(!outside.join("j.stl").exists());
 
     // A mistyped flag must fail instead of starting an unrestricted server.
     let typo = run_cli(&["--mcp", "--roots", root.to_str().unwrap()], None);

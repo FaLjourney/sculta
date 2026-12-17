@@ -1,8 +1,9 @@
-//! Opt-in file-access roots shared by the MCP servers (`sculta-mcp`, `sculta-print --mcp`,
+//! File-access roots shared by the MCP servers (`sculta-mcp`, `sculta-print --mcp`,
 //! `sculta-cad --mcp`): `--root DIR` (repeatable) or `SCULTA_MCP_ROOT=DIR[:DIR]`.
 //!
-//! An empty root list means unrestricted (the default). With roots set, every path is
-//! resolved through symlinks (including dangling links) and `..` before it is compared, so
+//! Servers pass the parsed roots through [`roots_or_launch_folder`], so omitting `--root`
+//! confines file access to the launch folder instead of leaving it unrestricted. Every path
+//! is resolved through symlinks (including dangling links) and `..` before it is compared, so
 //! neither existing nor newly-created files can escape a root.
 
 use std::path::{Component, Path, PathBuf};
@@ -91,7 +92,8 @@ pub fn normalize_lexically(p: &Path) -> PathBuf {
 /// `SCULTA_MCP_ROOT` (`":"`, `"dir:"`, `"a::b"`) or a value that is not an existing folder is
 /// an error, never a dropped root. Dropping one used to start the server with no limit at all,
 /// or with a limit that looked set but allowed nothing. No `--root` and an unset or empty
-/// `SCULTA_MCP_ROOT` give an empty list: unrestricted, as before.
+/// `SCULTA_MCP_ROOT` give an empty list; servers turn that into the launch folder with
+/// [`roots_or_launch_folder`].
 pub fn parse_roots_from<I, S>(args: I, env_root: Option<String>) -> Result<Vec<PathBuf>, String>
 where
     I: IntoIterator<Item = S>,
@@ -151,6 +153,17 @@ pub fn parse_mcp_root_args<S: AsRef<str>>(
     parse_roots_from(args.iter().map(AsRef::as_ref), env_root)
 }
 
+/// The roots a server should enforce: the operator's roots, or the launch folder when the
+/// operator named none. This keeps the convenient no-config MCP setup from granting an agent
+/// read/write access to the whole filesystem.
+pub fn roots_or_launch_folder(roots: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
+    if !roots.is_empty() {
+        return Ok(roots);
+    }
+    let cwd = std::env::current_dir().map_err(|e| format!("cannot resolve launch folder: {e}"))?;
+    Ok(vec![canonical_path(&cwd)?])
+}
+
 /// Refuse `p` when roots are set and it does not resolve inside one of them.
 /// `what` names the path in the error (for example "output path" or "input path").
 pub fn check_inside_roots(roots: &[PathBuf], p: &str, what: &str) -> Result<(), String> {
@@ -206,7 +219,7 @@ mod tests {
         let missing = std::env::temp_dir().join("sculta-no-such-root-folder");
         let missing = missing.to_str().unwrap();
 
-        // Unset or empty: unrestricted, as before.
+        // Unset or empty: no operator roots; servers substitute the launch folder.
         assert!(parse_roots_from::<_, &str>([], None).unwrap().is_empty());
         assert!(parse_roots_from::<_, &str>([], Some(String::new())).unwrap().is_empty());
         assert_eq!(parse_roots_from(["--root", dir], None).unwrap().len(), 1);

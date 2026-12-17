@@ -106,6 +106,29 @@ fn call_in(dir: &std::path::Path, args: &[&str], calls: &[(&str, &str)]) -> Vec<
 }
 
 #[test]
+fn without_root_file_access_is_confined_to_the_launch_folder() {
+    let base = std::env::temp_dir().join(format!("sculta_mcp_default_root_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let launch = base.join("launch");
+    std::fs::create_dir_all(&launch).unwrap();
+
+    let res = call_in(
+        &launch,
+        &[],
+        &[
+            ("eval", r#"{"code":"b = box(1, 1, 1)","out":["inside.glb"]}"#),
+            ("export", r#"{"path":"../escape.glb"}"#),
+        ],
+    );
+
+    assert!(!res[0].0, "{}", res[0].1);
+    assert!(launch.join("inside.glb").is_file());
+    assert!(res[1].0 && res[1].1.contains("outside the allowed --root"), "{}", res[1].1);
+    assert!(!base.join("escape.glb").exists());
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
 fn relative_paths_land_in_the_root_when_started_outside_it() {
     let base = std::env::temp_dir().join(format!("sculta_mcp_relative_root_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);

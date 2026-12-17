@@ -88,7 +88,9 @@ fn main() {
         let roots = match sculta_core::fs_roots::parse_mcp_root_args(
             &args[1..],
             std::env::var(sculta_core::fs_roots::ROOT_ENV).ok(),
-        ) {
+        )
+        .and_then(sculta_core::fs_roots::roots_or_launch_folder)
+        {
             Ok(r) => r,
             Err(e) => {
                 eprintln!("error: {e}");
